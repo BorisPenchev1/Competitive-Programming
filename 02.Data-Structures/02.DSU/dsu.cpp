@@ -75,6 +75,7 @@ void solve()
 {
     cin >> n >> Q;
 
+    // IMPORTANT
     dsu.init();
 
     for (int i = 1 ; i <= Q ; i++)

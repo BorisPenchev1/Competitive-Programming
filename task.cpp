@@ -1,7 +1,7 @@
 #include <iostream>
 #include <algorithm>
-#include <utility>
-#include <cmath>
+#include <queue>
+#include <vector>
 
 #define ll long long
 
@@ -9,74 +9,76 @@ using namespace std;
 
 const int MAXN = 1e6 + 7;
 
-int n, Q;
+int n, m;
+bool vis[MAXN];
+int parent[MAXN];
+vector <int> adj[MAXN];
 
-struct DSU
+void bfs(int source)
 {
-    int parent[MAXN];
-    int size[MAXN];
+    queue <int> q;
 
-    int maxSize = 0;
-    int count = 0;
+    vis[source] = true;
+    q.push(source);
 
-    void init()
+    while (!q.empty())
     {
-        for (int i = 1 ; i <= n ; i++)
+        int node = q.front();
+        q.pop();
+
+        for (int to : adj[node])
         {
-            parent[i] = i;
-            size[i] = 1;
-            count++;
+            if (!vis[to])
+            {
+                q.push(to);
+                vis[to] = true;
+                parent[to] = node;
+            }
         }
     }
-
-    int find(int x)
-    {
-        if (parent[x] == x) return x;
-        
-        int root = find(parent[x]);
-        parent[x] = root;
-        return root;
-    }
-
-    void unite(int x, int y)
-    {
-        int root_x = find(x);
-        int root_y = find(y);
-
-        if (root_x == root_y) return;
-
-        if (size[root_x] < size[root_y])
-        {
-            parent[root_x] = root_y;
-            size[root_y] += size[root_x];
-        }
-        else if (size[root_x] >= size[root_y])
-        {
-            parent[root_y] = root_x;
-            size[root_x] += size[root_y];
-        }
-
-        count--;
-        maxSize = max(max(size[root_x], size[root_y]), maxSize);
-    }
-};
-
-DSU dsu;
+}
 
 void solve()
 {
-    cin >> n >> Q;
-    
-    dsu.init();
+    bfs(1);
 
-    while (Q--)
+    vector <int> path;
+
+    int i = n;
+
+    path.push_back(i);
+    while (i != 1)
+    {
+        if (parent[i] == 0)
+        {
+            cout << "IMPOSSIBLE" << endl;
+            return;
+        }
+
+        path.push_back(parent[i]);
+        i = parent[i];
+    }
+
+    reverse(path.begin(), path.end());
+
+    cout << path.size() << endl;
+    for (int i : path)
+    {
+        cout << i << " ";
+    }
+}
+
+void read()
+{
+    cin >> n >> m;
+
+    for (int i = 1 ; i <= m ; i++)
     {
         int a, b;
         cin >> a >> b;
 
-        dsu.unite(a, b);
-
-        cout << dsu.count << " " << dsu.maxSize << endl;
+        adj[a].push_back(b);
+        adj[b].push_back(a);
     }
 }
 
@@ -90,5 +92,6 @@ void fastIO()
 int main()
 {
     fastIO();
+    read();
     solve();
 }
