@@ -7,79 +7,79 @@
 
 using namespace std;
 
-const int MAXN = 2 * 1e5 + 7;
-const int BUCKET_SIZE = 630;
-const int BUCKET_COUNT = 630;
+const int BUCKET_SIZE = 320;
+const int BUCKET_COUNT = 321;
+const int MAXN = BUCKET_SIZE * BUCKET_COUNT + 10;   // covers the full bucket grid
 
 int n, Q;
-int a[MAXN];    
+int a[MAXN];
 
 struct Bucket
 {
-    int arr[BUCKET_SIZE];
-    int sum = 0;
     int l, r;
+    int pref[BUCKET_SIZE + 1];   // pref[0] must stay 0 (global zero-init relies on this)
 
-    void update(int idx, int val)
+    void build()
     {
-        sum -= arr[idx - l];
-        arr[idx - l] = val;
-        sum += arr[idx - l];
+        for (int i = l ; i <= r ; ++i)
+        {
+            pref[i - l + 1] = pref[i - l] + a[i];
+        }
     }
 
-    int query(int lq, int rq)
+    void update(int loc_pos, int x)
     {
-        int res = 0;
-        for(int i = max(lq, l); i <= min(rq, r); ++i)
+        a[l + loc_pos - 1] = x;
+        int sz = r - l + 1;
+        for (int i = loc_pos ; i <= sz ; ++i)
         {
-            res += arr[i - l];
+            pref[i] = pref[i - 1] + a[l + i - 1];
         }
-        return res;
+    }
+
+    int query(int loc_l, int loc_r)
+    {
+        return pref[loc_r] - pref[loc_l - 1];
     }
 };
 
-int cntBuckets;
-Bucket buckets[BUCKET_COUNT];
+Bucket buckets[BUCKET_COUNT + 1];   // 1-based: indices 1 .. BUCKET_COUNT
 
 void build()
 {
-    for (int i = 0 ; i < n ; i += BUCKET_SIZE)
+    int numBuckets = (n - 1) / BUCKET_SIZE + 1;
+    for (int i = 1 ; i <= numBuckets ; ++i)
     {
-        Bucket& bucket = buckets[cntBuckets++];
-        bucket.l = i;
-        bucket.r = min(n - 1, i + BUCKET_SIZE - 1);
-
-        for (int j = bucket.l ; j <= bucket.r ; j++)
-        {
-            bucket.arr[j - bucket.l] = a[j];
-            bucket.sum += a[j];
-        }
+        buckets[i].l = (i - 1) * BUCKET_SIZE + 1;
+        buckets[i].r = i * BUCKET_SIZE;
+        buckets[i].build();
     }
 }
 
-void update(int idx, int val)
+void update(int pos, int x)
 {
-    int b = idx / BUCKET_SIZE;
-    buckets[b].update(idx, val);
+    int bucket = (pos - 1) / BUCKET_SIZE + 1;
+    buckets[bucket].update((pos - 1) % BUCKET_SIZE + 1, x);
 }
 
 int query(int l, int r)
 {
-    int ans = 0;
-    int bL = l / BUCKET_SIZE;
-    int bR = r / BUCKET_SIZE;
+    int bucket_l = (l - 1) / BUCKET_SIZE + 1;
+    int bucket_r = (r - 1) / BUCKET_SIZE + 1;
 
-    if(bL == bR)
-    {   
-        return buckets[bL].query(l, r);
-    }
-
-    ans += buckets[bL].query(l, r);
-    for(int b = bL + 1; b < bR; ++b)
+    if (bucket_l == bucket_r)
     {
-        ans += buckets[b].sum;
+        return buckets[bucket_l].query((l - 1) % BUCKET_SIZE + 1, (r - 1) % BUCKET_SIZE + 1);
     }
-    ans += buckets[bR].query(l, r);
+
+    int ans = 0;
+    ans += buckets[bucket_l].query((l - 1) % BUCKET_SIZE + 1, BUCKET_SIZE);
+    ans += buckets[bucket_r].query(1, (r - 1) % BUCKET_SIZE + 1);
+
+    for (int i = bucket_l + 1 ; i <= bucket_r - 1 ; ++i)
+    {
+        ans += buckets[i].query(1, BUCKET_SIZE);
+    }
 
     return ans;
 }

@@ -9,11 +9,13 @@ int n, m;
 bool vis[MAXN];
 vector <int> adj[MAXN];
 
+int start;
+
 void dfs(int node)
 {
     if (vis[node]) return;
 
-    cout << node << endl;
+    cout << node << " ";
     
     vis[node] = true;
 
@@ -25,7 +27,7 @@ void dfs(int node)
 
 void solve()
 {
-    dfs(1);
+    dfs(start);
 }
 
 void read()
@@ -40,6 +42,8 @@ void read()
         adj[a].push_back(b);
         adj[b].push_back(a);
     }
+
+    cin >> start;
 }
 
 void fastIO()
