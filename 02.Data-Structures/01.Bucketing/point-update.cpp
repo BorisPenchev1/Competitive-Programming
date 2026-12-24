@@ -2,14 +2,15 @@
 #include <algorithm>
 #include <utility>
 #include <cmath>
+#include <vector>
 
 #define int long long
 
 using namespace std;
 
 const int BUCKET_SIZE = 320;
-const int BUCKET_COUNT = 321;
-const int MAXN = BUCKET_SIZE * BUCKET_COUNT + 10;   // covers the full bucket grid
+const int BUCKET_COUNT = 320;
+const int MAXN = BUCKET_SIZE * BUCKET_COUNT + 7;
 
 int n, Q;
 int a[MAXN];
@@ -17,104 +18,124 @@ int a[MAXN];
 struct Bucket
 {
     int l, r;
-    int pref[BUCKET_SIZE + 1];   // pref[0] must stay 0 (global zero-init relies on this)
-
-    void build()
+    vector <int> pref;
+    
+    
+    void init()
     {
-        for (int i = l ; i <= r ; ++i)
+        pref.push_back(0);
+        
+        for (int i = l ; i <= r ; i++)
         {
-            pref[i - l + 1] = pref[i - l] + a[i];
+            pref.push_back(pref.back() + a[i]);
         }
     }
-
-    void update(int loc_pos, int x)
+    
+    void update(int locIdx)
     {
-        a[l + loc_pos - 1] = x;
-        int sz = r - l + 1;
-        for (int i = loc_pos ; i <= sz ; ++i)
+        for (int i = locIdx ; i < pref.size() ; i++)
         {
             pref[i] = pref[i - 1] + a[l + i - 1];
         }
     }
-
-    int query(int loc_l, int loc_r)
+    
+    int query(int locL, int locR)
     {
-        return pref[loc_r] - pref[loc_l - 1];
+        return pref[locR] - pref[locL - 1];
     }
 };
 
-Bucket buckets[BUCKET_COUNT + 1];   // 1-based: indices 1 .. BUCKET_COUNT
+Bucket buckets[BUCKET_COUNT];
 
-void build()
+void init()
 {
-    int numBuckets = (n - 1) / BUCKET_SIZE + 1;
-    for (int i = 1 ; i <= numBuckets ; ++i)
+    for (int i = 0 ; i < BUCKET_COUNT ; i++)
     {
-        buckets[i].l = (i - 1) * BUCKET_SIZE + 1;
-        buckets[i].r = i * BUCKET_SIZE;
-        buckets[i].build();
+        buckets[i].l = i * BUCKET_SIZE + 1;
+        buckets[i].r = min(n, (i + 1) * BUCKET_SIZE);
+        
+        buckets[i].init();
     }
 }
 
-void update(int pos, int x)
+void update(int idx, int val)
 {
-    int bucket = (pos - 1) / BUCKET_SIZE + 1;
-    buckets[bucket].update((pos - 1) % BUCKET_SIZE + 1, x);
+    a[idx] = val;
+    
+    int bucket = (idx - 1) / BUCKET_SIZE;
+    int locIdx = idx - buckets[bucket].l + 1;
+    
+    buckets[bucket].update(locIdx);
 }
 
 int query(int l, int r)
 {
-    int bucket_l = (l - 1) / BUCKET_SIZE + 1;
-    int bucket_r = (r - 1) / BUCKET_SIZE + 1;
-
-    if (bucket_l == bucket_r)
+    int bucketL = (l - 1) / BUCKET_SIZE;
+    int bucketR = (r - 1) / BUCKET_SIZE;
+    
+    if (bucketL == bucketR)
     {
-        return buckets[bucket_l].query((l - 1) % BUCKET_SIZE + 1, (r - 1) % BUCKET_SIZE + 1);
+        int locL = l - buckets[bucketL].l + 1;
+        int locR = r - buckets[bucketL].l + 1;
+        
+        return buckets[bucketL].query(locL, locR);
     }
-
-    int ans = 0;
-    ans += buckets[bucket_l].query((l - 1) % BUCKET_SIZE + 1, BUCKET_SIZE);
-    ans += buckets[bucket_r].query(1, (r - 1) % BUCKET_SIZE + 1);
-
-    for (int i = bucket_l + 1 ; i <= bucket_r - 1 ; ++i)
+    else 
     {
-        ans += buckets[i].query(1, BUCKET_SIZE);
+        int locL = l - buckets[bucketL].l + 1;
+        int ansL = buckets[bucketL].query(locL, buckets[bucketL].r - buckets[bucketL].l + 1);
+        
+        int locR = r - buckets[bucketR].l + 1;
+        int ansR = buckets[bucketR].query(1, locR);
+        
+        int ansMid = 0;
+        for (int i = bucketL + 1 ; i < bucketR ; i++)
+        {
+            ansMid += buckets[i].query(1, buckets[i].r - buckets[i].l + 1);
+        }
+        
+        return ansL + ansMid + ansR;
     }
-
-    return ans;
+    
+    return 0;
 }
 
 void solve()
-{
-    build();
-
+{   
+    cin >> Q;
+    
     while (Q--)
     {
-        int type, x, y;
-        cin >> type >> x >> y;
-
-        x--; 
-
+        int type;
+        cin >> type;
+        
         if (type == 1)
         {
-            update(x, y);
+            int l, r;
+            cin >> l >> r;
+            
+            cout << query(l, r) << endl;
         }
         else
         {
-            y--;
-            cout << query(x, y) << '\n';
+            int idx, val;
+            cin >> idx >> val;
+            
+            update(idx, val);
         }
     }
 }
 
 void read()
 {
-    cin >> n >> Q;
-
-    for (int i = 0 ; i < n ; i++)
+    cin >> n;
+    
+    for (int i = 1 ; i <= n ; i++)
     {
         cin >> a[i];
     }
+    
+    init();
 }
 
 void fastIO()

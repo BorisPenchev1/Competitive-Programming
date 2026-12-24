@@ -7,117 +7,53 @@
 
 using namespace std;
 
-const int MAXN = 1e3 + 7;
+const int MAXN = 1e5 + 7;
+const int MAXQ = 1e5 + 7;
 
-int n, m;
-int s_x, s_y;
-char a[MAXN][MAXN];
-int dist[MAXN][MAXN];
-pair <int, int> par[MAXN][MAXN];
-
-vector <int> dx = {0, -1, 0, 1};
-vector <int> dy = {-1, 0, 1, 0};
-
-void bfs()
+struct Clock
 {
-    queue <pair <int, int>> q;
-    
-    for (int i = 1 ; i <= n ; i++)
-    {
-        for (int j = 1 ; j <= m ; j++)
-        {
-            dist[i][j] = -1;
-            if (a[i][j] == 'M')
-            {
-                dist[i][j] = 0;
-                q.push({i, j});
-            }
-        }
-    }
+    int time;
+    int init;
+};
 
-    while (!q.empty())
-    {
-        auto [x, y] = q.front();
-        q.pop();
-
-        for (int i = 0 ; i < 4 ; i++)
-        {
-            int nx = x + dx[i];
-            int ny = y + dy[i];
-
-            if (nx < 1 or nx > n) continue;
-            if (ny < 1 or ny > m) continue;
-            if (a[nx][ny] == '#') continue;
-            
-            if (dist[nx][ny] == -1)
-            {
-                dist[nx][ny] = dist[x][y] + 1;
-                q.push({nx, ny});
-            }
-        }
-    }
-}
-
-void bfs2()
+struct Ans
 {
-    queue <pair <int, int>> q;
-    int timer = 0;
+    int ans1;
+    int ans2;
+    int ans3;
+};
 
-    q.push({s_x, s_y});
-    par[s_x][s_y] = {-1, -1};
-
-    while (!q.empty())
-    {
-        auto [x, y] = q.front();
-        timer++;
-        q.pop();
-
-        if (x == t_x and y == t_y)
-        {
-            string path;
-            pair <int, int> u = {x, y};
-            while(par[u.first][u.second] != make_pair(-1, -1))
-            {
-                pair <int, int> p = par[u.first][u.second];
-                int diff_x = u.first - p.first;
-                int diff_y = u.second - p.second;
-
-                if(diff_x == -1) path += 'U';
-                else if(diff_x == 1) path += 'D';
-                else if(diff_y == -1) path += 'L';
-                else path += 'R';
-
-                u = p;
-            }
-
-            reverse(path.begin(), path.end());
-            cout << path << "\n";
-        }
-
-        for (int i = 0 ; i < 4 ; i++)
-        {
-            int nx = x + dx[i];
-            int ny = y + dy[i];
-
-            if (nx < 1 or nx > n) continue;
-            if (ny < 1 or ny > m) continue;
-            if (a[nx][ny] == '#') continue;
-            
-            if (dist[nx][ny] > timer)
-            {
-                par[nx][ny] = {x, y};
-                q.push({nx, ny});
-            }
-        }
-    }
-}
+int n, m, Q;
+Clock c[MAXN];
+int queries[MAXQ];
+Ans asnwers[MAXN];
 
 void solve()
 {
-    bfs();
-    bfs2();
+    for (int i = 1 ; i <= n ; i++)
+    {
+        asnwers[i].ans1 = m - c[i].init;
+        if (c[i].init == 0) asnwers[i].ans1 = 0;
+        asnwers[i].ans2 = (c[i].time - asnwers[i].ans1) / m;
+        asnwers[i].ans3 = (c[i].time - asnwers[i].ans1) % m;
+    }
 
-    if ()
+    for (int q = 1 ; q <= Q ; q++)
+    {
+        int ans = 0;
+        int x = queries[q];
+        for (int i = 1 ; i <= n ; i++)
+        {
+            int check = 0;
+            if (x >= c[i].init and c[i].init != 0) {ans++;check++;}
+            ans += asnwers[i].ans2;
+            check += asnwers[i].ans2;
+            if (x <= asnwers[i].ans3) {ans++;check++;}
+            //cout << check << " ";
+        }
+
+        cout << ans << endl;
+    }
 }
 
 void read()
@@ -126,18 +62,17 @@ void read()
 
     for (int i = 1 ; i <= n ; i++)
     {
-        for (int j = 1 ; j <= m ; j++)
-        {
-            cin >> a[i][j];
-
-            if (a[i][j] == 'A')
-            {
-                s_x = i;
-                s_y = j;
-            }
-        }
+        cin >> c[i].time >> c[i].init;
+        c[i].time--;
     }
-}   
+
+    cin >> Q;
+
+    for (int q = 1 ; q <= Q ; q++)
+    {
+        cin >> queries[q];
+    }
+}
 
 void fastIO()
 {
